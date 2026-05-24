@@ -1,0 +1,117 @@
+﻿@page "/"
+@rendermode InteractiveServer
+
+<PageTitle>Home</PageTitle>
+
+<div class="home-wrapper">
+
+    <div class="home-hero">
+        <div class="hero-icon">🗄️</div>
+        <h1>App 8</h1>
+        <p>To-Do List connected to SQLite Database</p>
+    </div>
+
+    <div class="nav-cards">
+        <a href="/todo" class="nav-card todo-card">
+            <span class="card-icon">📝</span>
+            <div>
+                <strong>My To-Do List</strong>
+                <p>Add, complete and delete tasks saved to database</p>
+            </div>
+            <span class="arrow">→</span>
+        </a>
+    </div>
+
+    <div class="info-grid">
+        <div class="info-item">
+            <span class="info-icon">🗄️</span>
+            <div>
+                <strong>SQLite Database</strong>
+                <p>All tasks are stored in a local todos.db file via EF Core</p>
+            </div>
+        </div>
+        <div class="info-item">
+            <span class="info-icon">🔄</span>
+            <div>
+                <strong>Two-Way Binding</strong>
+                <p>Input field uses @@bind to capture task text live</p>
+            </div>
+        </div>
+        <div class="info-item">
+            <span class="info-icon">⚡</span>
+            <div>
+                <strong>Live Sync</strong>
+                <p>Every add, delete and complete instantly updates the database</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<style>
+    body { background: #0f172a !important; }
+
+    .home-wrapper {
+        max-width: 540px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        font-family: 'Segoe UI', sans-serif;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+
+    .home-hero {
+        background: linear-gradient(135deg, #ef4444, #f97316);
+        border-radius: 24px;
+        padding: 2.5rem 2rem;
+        text-align: center;
+        color: white;
+        box-shadow: 0 8px 32px rgba(239,68,68,0.35);
+    }
+    .hero-icon    { font-size: 3rem; }
+    .home-hero h1 { margin: 0.25rem 0; font-size: 2rem; font-weight: 800; }
+    .home-hero p  { margin: 0; opacity: 0.85; font-size: 0.9rem; }
+
+    .nav-cards { display: flex; flex-direction: column; gap: 0.75rem; }
+
+    .nav-card {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 16px;
+        padding: 1.25rem 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        text-decoration: none;
+        transition: all 0.2s;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .nav-card:hover         { transform: translateX(4px); }
+    .todo-card:hover        { border-color: #ef4444; }
+    .todo-card:hover .arrow { color: #ef4444; }
+
+    .card-icon { font-size: 1.75rem; flex-shrink: 0; }
+    .nav-card div    { flex: 1; }
+    .nav-card strong { display: block; color: #f1f5f9; font-size: 1rem; margin-bottom: 0.2rem; }
+    .nav-card p      { margin: 0; color: #64748b; font-size: 0.82rem; }
+    .arrow { color: #475569; font-size: 1.2rem; transition: color 0.2s; }
+
+    .info-grid { display: flex; flex-direction: column; gap: 0.75rem; }
+
+    .info-item {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 16px;
+        padding: 1rem 1.25rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .info-icon { font-size: 1.5rem; flex-shrink: 0; margin-top: 2px; }
+    .info-item strong { display: block; color: #f1f5f9; font-size: 0.95rem; margin-bottom: 0.25rem; }
+    .info-item p      { margin: 0; color: #64748b; font-size: 0.82rem; }
+</style>
+
+@code { }

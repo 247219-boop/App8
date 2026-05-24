@@ -1,0 +1,280 @@
+@page "/todo"
+@rendermode InteractiveServer
+@using App8.Models
+@using App8.Services
+@inject TodoDbService TodoSvc
+
+<PageTitle>To-Do List</PageTitle>
+
+<div class="todo-wrapper">
+
+    <div class="todo-hero">
+        <div class="hero-icon">📝</div>
+        <h1>My Task Board</h1>
+        <p>All tasks saved to SQLite database</p>
+        <div class="stats-row">
+            <div class="stat-pill">
+                <span class="stat-num">@items.Count</span>
+                <span class="stat-label">Total</span>
+            </div>
+            <div class="stat-pill done-pill">
+                <span class="stat-num">@items.Count(i => i.IsCompleted)</span>
+                <span class="stat-label">Done</span>
+            </div>
+            <div class="stat-pill pending-pill">
+                <span class="stat-num">@items.Count(i => !i.IsCompleted)</span>
+                <span class="stat-label">Pending</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="input-card">
+        <input @bind="newTask"
+               @bind:event="oninput"
+               @onkeypress="HandleKeyPress"
+               placeholder="✏️  What needs to be done?"
+               class="task-input" />
+        <button @onclick="AddTask" class="add-btn">＋ Add Task</button>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="empty-state">
+            <div class="empty-icon">⏳</div>
+            <h3>Loading...</h3>
+            <p>Fetching tasks from database.</p>
+        </div>
+    }
+    else if (items.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-icon">🎯</div>
+            <h3>All clear!</h3>
+            <p>Add your first task above to get started.</p>
+        </div>
+    }
+    else
+    {
+        <div class="task-list">
+            @foreach (var item in items)
+            {
+                <div class="task-card @(item.IsCompleted ? "task-done" : "")">
+                    <div class="task-left">
+                        <button class="check-btn @(item.IsCompleted ? "checked" : "")"
+                                @onclick="() => Toggle(item.Id)">
+                            @if (item.IsCompleted) { <span>✓</span> }
+                        </button>
+                        <div class="task-info">
+                            <span class="task-text">@item.Task</span>
+                            <span class="task-num">🗄️ ID: @item.Id · @item.CreatedAt.ToString("MMM dd, HH:mm")</span>
+                        </div>
+                    </div>
+                    <button @onclick="() => Delete(item.Id)" class="delete-btn">🗑</button>
+                </div>
+            }
+        </div>
+
+        <div class="actions-row">
+            <button @onclick="ClearCompleted" class="secondary-btn"
+                    disabled="@(!items.Any(i => i.IsCompleted))">
+                ✅ Clear Done
+            </button>
+            <button @onclick="ClearAll" class="danger-btn">
+                🗑️ Clear All
+            </button>
+        </div>
+    }
+
+    <div class="db-badge">🔗 Connected to SQLite · Changes sync to database instantly</div>
+
+</div>
+
+<style>
+    body { background: #0f172a !important; }
+
+    .todo-wrapper {
+        max-width: 640px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        font-family: 'Segoe UI', sans-serif;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+
+    .todo-hero {
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        border-radius: 24px;
+        padding: 2.5rem 2rem 2rem;
+        text-align: center;
+        color: white;
+        box-shadow: 0 8px 32px rgba(99,102,241,0.4);
+    }
+    .hero-icon    { font-size: 2.5rem; }
+    .todo-hero h1 { margin: 0.25rem 0; font-size: 1.9rem; font-weight: 800; }
+    .todo-hero p  { margin: 0 0 1.5rem; opacity: 0.85; font-size: 0.9rem; }
+
+    .stats-row { display: flex; justify-content: center; gap: 0.75rem; }
+    .stat-pill {
+        background: rgba(255,255,255,0.18);
+        border: 1px solid rgba(255,255,255,0.25);
+        border-radius: 50px;
+        padding: 0.5rem 1.25rem;
+        display: flex; flex-direction: column; align-items: center;
+        min-width: 70px;
+    }
+    .done-pill    { background: rgba(16,185,129,0.3);  border-color: rgba(16,185,129,0.5); }
+    .pending-pill { background: rgba(245,158,11,0.3);  border-color: rgba(245,158,11,0.5); }
+    .stat-num   { font-size: 1.4rem; font-weight: 800; line-height: 1; }
+    .stat-label { font-size: 0.7rem; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
+
+    .input-card {
+        display: flex; gap: 0.75rem;
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 16px;
+        padding: 1rem;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .task-input {
+        flex: 1;
+        background: #0f172a;
+        border: 2px solid #334155;
+        border-radius: 12px;
+        padding: 0.75rem 1rem;
+        color: #f1f5f9;
+        font-size: 0.95rem;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+    .task-input::placeholder { color: #64748b; }
+    .task-input:focus        { border-color: #6366f1; }
+
+    .add-btn {
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        color: white; border: none; border-radius: 12px;
+        padding: 0.75rem 1.4rem;
+        font-size: 0.92rem; font-weight: 700; cursor: pointer;
+        white-space: nowrap;
+        box-shadow: 0 4px 15px rgba(99,102,241,0.4);
+        transition: transform 0.15s;
+    }
+    .add-btn:hover { transform: translateY(-1px); }
+
+    .empty-state    { text-align: center; padding: 3rem 1rem; color: #64748b; }
+    .empty-icon     { font-size: 3.5rem; margin-bottom: 1rem; }
+    .empty-state h3 { color: #94a3b8; margin: 0 0 0.5rem; font-size: 1.3rem; }
+    .empty-state p  { margin: 0; font-size: 0.9rem; }
+
+    .task-list { display: flex; flex-direction: column; gap: 0.65rem; }
+
+    .task-card {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 14px;
+        padding: 1rem 1.25rem;
+        display: flex; align-items: center; justify-content: space-between;
+        transition: all 0.2s;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .task-card:hover      { border-color: #6366f1; transform: translateX(3px); }
+    .task-card.task-done  { opacity: 0.55; border-color: #10b981; background: #0f2922; }
+
+    .task-left { display: flex; align-items: center; gap: 1rem; flex: 1; }
+
+    .check-btn {
+        width: 28px; height: 28px; border-radius: 50%;
+        border: 2px solid #475569; background: transparent;
+        cursor: pointer; display: flex; align-items: center; justify-content: center;
+        font-size: 0.85rem; color: white; flex-shrink: 0; transition: all 0.2s;
+    }
+    .check-btn.checked { background: #10b981; border-color: #10b981; }
+    .check-btn:hover   { border-color: #6366f1; }
+
+    .task-info   { display: flex; flex-direction: column; }
+    .task-text   { color: #f1f5f9; font-size: 0.95rem; font-weight: 500; }
+    .task-card.task-done .task-text { text-decoration: line-through; color: #64748b; }
+    .task-num    { color: #475569; font-size: 0.72rem; margin-top: 2px; }
+
+    .delete-btn {
+        background: transparent; border: none; cursor: pointer;
+        font-size: 1rem; padding: 0.3rem 0.5rem; border-radius: 8px;
+        opacity: 0.5; transition: all 0.2s;
+    }
+    .delete-btn:hover { background: rgba(239,68,68,0.15); opacity: 1; }
+
+    .actions-row { display: flex; gap: 0.75rem; justify-content: flex-end; }
+
+    .secondary-btn, .danger-btn {
+        border: none; border-radius: 10px;
+        padding: 0.65rem 1.25rem;
+        font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    }
+    .secondary-btn { background: #1e293b; color: #10b981; border: 1px solid #10b981; }
+    .secondary-btn:hover:not(:disabled) { background: #10b981; color: white; }
+    .secondary-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .danger-btn { background: rgba(239,68,68,0.15); color: #ef4444; border: 1px solid #ef4444; }
+    .danger-btn:hover { background: #ef4444; color: white; }
+
+    .db-badge {
+        background: rgba(99,102,241,0.08);
+        color: #a5b4fc;
+        border: 1px solid rgba(99,102,241,0.2);
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        font-size: 0.82rem;
+        text-align: center;
+    }
+</style>
+
+@code {
+    private List<TodoItem> items = new();
+    private string newTask = string.Empty;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        items = await TodoSvc.GetAllAsync();
+        isLoading = false;
+    }
+
+    private async Task AddTask()
+    {
+        if (!string.IsNullOrWhiteSpace(newTask))
+        {
+            await TodoSvc.AddAsync(newTask.Trim());
+            newTask = string.Empty;
+            items = await TodoSvc.GetAllAsync();
+        }
+    }
+
+    private async Task Toggle(int id)
+    {
+        await TodoSvc.ToggleAsync(id);
+        items = await TodoSvc.GetAllAsync();
+    }
+
+    private async Task Delete(int id)
+    {
+        await TodoSvc.DeleteAsync(id);
+        items = await TodoSvc.GetAllAsync();
+    }
+
+    private async Task ClearCompleted()
+    {
+        foreach (var item in items.Where(i => i.IsCompleted).ToList())
+            await TodoSvc.DeleteAsync(item.Id);
+        items = await TodoSvc.GetAllAsync();
+    }
+
+    private async Task ClearAll()
+    {
+        await TodoSvc.ClearAllAsync();
+        items.Clear();
+    }
+
+    private async Task HandleKeyPress(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await AddTask();
+    }
+}
